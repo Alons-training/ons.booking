@@ -179,7 +179,7 @@ textarea{min-height:76px;resize:vertical}
 </div>
 
 <script>
-var API = 'https://script.google.com/macros/s/AKfycbyHS-UUX9b77QHg8NEpH5SXCilg9s9V5RoJnovpao5DAaN44KDLNthySDMKJKbNKQPI/exec';
+var API = 'https://script.google.com/macros/s/AKfycbz9cLFZxoPDinNFzi7zldHKtIdB6hFMeli0iOjgZJAjFdE_SlM6zfODpQs8JbRp-Ov2/exec';
 var MAX = 10 * 1024 * 1024, picked = null;
 var $ = function (id) { return document.getElementById(id); };
 
@@ -249,17 +249,18 @@ $('f').addEventListener('submit', function (e) {
   r.onload = function () {
     d.file = { data: String(r.result).split(',')[1], type: picked.type || 'image/jpeg' };
     fetch(API, { method: 'POST', body: JSON.stringify(d), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow', credentials: 'omit' })
-      .then(function (r) { return r.json(); })
-      .then(function (res) {
-        if (!res || !res.ok) throw new Error(res && res.error ? res.error : 'تعذّر الإرسال');
+      .then(function (r) { return r.text(); }, function () { throw { code: 'N1' }; })
+      .then(function (txt) {
+        var res; try { res = JSON.parse(txt); } catch (e) { throw { code: 'S1' }; }
+        if (!res.ok) throw { msg: res.error || 'تعذّر الإرسال' };
         $('f').style.display = 'none'; $('bid').textContent = res.id; $('done').style.display = 'block';
         window.scrollTo({ top: 0, behavior: 'smooth' });
       })
       .catch(function (err) {
         btn.disabled = false; btn.textContent = 'تأكيد الحجز';
-        var m = (err && err.message) ? err.message.replace(/^Error:\s*/, '') : '';
-        if (!m || /fetch|network|JSON/i.test(m)) m = 'تعذّر الإرسال، تأكد من الإنترنت وحاول مرة ثانية.';
-        showErr(m);
+        if (err && err.msg) return showErr(String(err.msg).replace(/^Error:\s*/, ''));
+        var c = (err && err.code) || 'X1';
+        showErr('تعذّر إرسال الحجز حالياً، حاول بعد قليل أو تواصل معنا على الواتساب 739162651. (رمز: ' + c + ')');
       });
   };
   r.readAsDataURL(picked);
